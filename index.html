@@ -1,0 +1,604 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Snowgift · 圣诞礼物树</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c2038;color:#fff9eb;font:16px system-ui,sans-serif;overflow:hidden}canvas{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+button{cursor:pointer;font:inherit;color:inherit;background:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:.2s}button:hover{filter:brightness(1.12);transform:translateY(-2px)}button:disabled{opacity:.55;cursor:default}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header,nav,b,footer,section{display:flex;align-items:center}header{position:absolute;top:0;width:100%;justify-content:space-between;padding:26px 3.5%}b{font: bold 25px Georgia;gap:10px}b svg{width:30px;height:30px;color:#ffdb8b}nav{gap:10px}nav button{border-radius:30px;border:1px solid #ffffff42;background:#ffffff0e;height:42px;padding:0 17px;font-size:14px}#snow{width:42px;padding:0}#snow[aria-pressed=false]{opacity:.5}
+hgroup{position:absolute;text-align:center;width:100%;top:5vh;pointer-events:none}h1{font:italic 500 min(7.7vh,10vw) Georgia,serif;margin:0;letter-spacing:-.045em;text-shadow:0 2px 18px #ffdb852f}hgroup p{font-size:14px;letter-spacing:.4em;color:#ffdc99;margin:1vh 0}
+footer{position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);padding:7px;border-radius:50px;white-space:nowrap;background:#fffcf3;color:#193450;box-shadow:0 10px 35px #00163240}
+.primary{background:#c3313c;color:white;font-weight:600;border-radius:32px;padding:15px 30px;box-shadow:inset 0 1px #ffffff50,0 4px 9px #80182026}
+#list{padding:0 20px;font-weight:550}small{background:#e7ebed;border-radius:30px;padding:2px 8px}
+.box{position:absolute;translate:-50% -50%;padding:0;filter:drop-shadow(0 5px 4px #02162099)}.box:hover{filter:drop-shadow(0 0 10px #ffe08e);transform:scale(1.12)}.box svg{width:100%;height:auto;stroke:none;overflow:visible}
+dialog{width:min(390px,93vw);border:none;background:#fffdf7;color:#173348;border-radius:26px;padding:26px;max-height:91dvh;box-shadow:0 30px 80px #00132666}dialog::backdrop{background:#03162cb0;backdrop-filter:blur(7px)}
+h2{font-size:21px;margin:0 0 21px;padding-right:33px;overflow-wrap:anywhere}#close{position:absolute;top:18px;right:18px;background:#edf0ee;border-radius:50%;width:34px;height:34px;font-size:22px}
+input,textarea{border:1px solid #d7dedc;background:white;padding:12px;font:inherit;border-radius:12px;width:100%;margin:6px 0;color:inherit;resize:none}
+#upload{width:100%;min-height:135px;border:1.5px dashed #90aaa8;border-radius:16px;background:#eff5f2;flex-direction:column;margin-bottom:10px;padding:10px;font-size:14px}#upload svg{width:33px;height:33px}img,video{display:block;max-width:100%;max-height:50vh;margin:auto;border-radius:10px}#upload :is(img,video){max-height:130px}
+section{gap:10px;margin:12px 0 20px;font-size:14px}section button{width:26px;height:26px;border-radius:50%}section button[aria-pressed=true]{outline:2px solid #173348;outline-offset:2px}dialog .primary{width:100%}dialog p{white-space:pre-wrap;overflow-wrap:anywhere;text-align:center}aside{font-size:13px;text-align:center;margin-top:12px;color:#597073}.row{display:flex;border-bottom:1px solid #dde3df;padding:10px 0;gap:6px}.row button:first-child{flex:1;justify-content:start;overflow-wrap:anywhere;text-align:left}.row svg{flex:none;stroke:none;width:34px;height:36px}.row button:last-child{color:#b22334}#rows{margin-bottom:20px}#error{color:#bb2336;font-size:14px}
+@media(max-width:760px){header{padding:14px 16px}b{font-size:20px}hgroup{top:10vh}nav button{height:36px;padding:0 12px}#snow{width:36px}footer{bottom:3vh}.primary{padding:13px 20px}#list{padding:0 12px}hgroup p{font-size:12px}}
+@media(max-height:540px){hgroup p{display:none}header{padding:5px 10px}hgroup{top:11vh}footer{bottom:1vh;scale:.8;transform-origin:left bottom}}
+.box{overflow:hidden;overflow-wrap:anywhere;text-shadow:0 1px 4px #001a33;font-size:14px}
+.box img,.box video{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;pointer-events:none}
+#upload video{pointer-events:none}
+
+html,body{height:100%}
+.box,.box:hover{transform-origin:50% 0;transform:none;transition:filter .2s;will-change:rotate}
+header{z-index:2}
+[hidden],.quiet :is(header,footer,hgroup,#toast){display:none!important}
+.quiet main{pointer-events:none}
+#toast,body.drag:after,dialog.drag:after{position:fixed;left:50%;translate:-50% 0;padding:11px 19px;border-radius:20px;background:#102a42ec;color:#fff;z-index:5;pointer-events:none;text-align:center}
+#toast{bottom:16vh;width:max-content;max-width:90vw}
+body.drag:after,dialog.drag:after{content:"松开上传图片、视频或音乐";inset:12px;translate:none;display:grid;place-items:center;border:2px dashed #ffe5a8;background:#102a42ca;font-size:20px}
+#music.playing{color:#ffdc99;border-color:#efc16c}
+#switch{padding:0;width:38px}
+footer:after{content:"可批量选择，或直接拖入图片和视频";position:absolute;top:calc(100% + 4px);left:50%;translate:-50%;font-size:12px;color:#193450}
+footer{bottom:max(4vh,30px)}
+#remove{margin-bottom:8px}
+@media(max-width:1050px){hgroup{top:10vh}h1{font-size:min(6vh,9vw)}}
+@media(max-width:580px){header b{font-size:0;gap:0}nav{gap:6px}nav button{padding:0 10px}hgroup{top:max(63px,10vh)}}
+@media(max-height:600px){footer:after{display:none}footer{bottom:1vh}hgroup{display:none}}
+
+#export{border-left:1px solid #ccc;padding:0 16px;gap:6px;font-weight:550}
+#meter{position:fixed;bottom:0;left:0;width:100%;height:4px;accent-color:#ffcf77;border:0}
+#download{display:block;text-decoration:none;text-align:center;margin-top:20px}
+#result{width:100%}
+@media(max-width:480px){footer{font-size:14px}footer button{gap:4px}footer #add{padding:13px 10px}footer #list,footer #export{padding:0 8px}footer svg{width:17px}footer small{padding:2px 5px}}
+@media(max-width:350px){footer svg{display:none}}
+
+#custom{position:absolute;top:80px;left:3.5%;border:1px solid #ffffff52;border-radius:30px;padding:9px 16px;background:#0c233ba6;font-size:14px}
+#choices{display:grid;gap:10px;margin-bottom:18px}
+.choice{padding:15px;background:#eaf2f0;align-items:start;flex-direction:column;gap:4px;border-radius:14px;text-align:left}
+.choice span{font-size:13px;color:#476362}
+#resetScene{display:block;margin:16px auto 0;font-size:14px}
+body:has(#choices) dialog.drag:after{display:none}
+.adjusting :is(header,hgroup,footer){display:none}
+#pad{display:none;position:fixed;inset:0;touch-action:none;cursor:move}
+.adjusting #pad{display:block}
+#guide{position:absolute;border:1.5px dashed #ffe9ac;translate:-50% -50%;pointer-events:none;box-shadow:0 0 0 1px #152f4555}
+#tools{position:fixed;bottom:12px;left:50%;translate:-50%;padding:12px 18px;border-radius:22px;background:#0a2039ef;width:min(96vw,650px);font-size:14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+#tools label{display:flex;align-items:center;gap:6px}
+#tools input{width:min(20vw,110px);accent-color:#ffda85;padding:0;margin:0}
+#tools .primary{padding:8px 17px}
+#hint{position:fixed;top:16px;left:50%;translate:-50%;background:#0a2039dc;border-radius:40px;padding:10px 16px;white-space:nowrap}
+@media(max-width:760px){#custom{top:60px;left:10px;padding:7px 10px}#custom svg{display:none}}
+@media(max-width:580px){#custom{top:14px;left:10px;height:36px}header b{visibility:hidden;width:54px}nav{margin-left:auto}#custom span{font-size:0}#custom span:after{content:"场景";font-size:14px}#preview svg{display:none}nav button{padding:0 8px}}
+@media(max-width:360px){#music svg{display:none}nav{gap:3px}}
+</style>
+<canvas hidden id="pineLayer"></canvas><canvas hidden id="skyLayer"></canvas><canvas id="scene"></canvas><canvas id="flakes"></canvas>
+<header><b><svg viewBox="0 0 24 24"><path d="M12 1 6 9h3l-5 6h3l-5 5h20l-5-5h3l-5-6h3zM12 20v3"/></svg>Snowgift</b><nav>
+<button id="music" title="上传音乐"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg><span>上传音乐</span></button><button hidden id="switch" title="更换音乐" aria-label="更换音乐">↻</button>
+<button id="snow" aria-label="切换飘雪" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 1v22M3 7l18 10M3 17 21 7M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></svg></button>
+<button id="preview"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>隐藏</button></nav><button id="custom"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="m4 19 5-5 3 3 5-6 5 6"/></svg><span>自定义场景</span></button></header>
+<hgroup><h1>Merry Christmas</h1><p>✦　圣诞礼物树　✦</p></hgroup>
+<input type="file" hidden id="sound" accept="audio/*"><div hidden role="status" id="toast"></div><main></main>
+<footer><button id="add" class="primary"><svg viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7C1 7 6 -5 12 7C18 -5 23 7 12 7"/></svg>添加礼物</button><button id="list">我的礼物 <small>0</small></button><button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M3 15v5h18v-5"/></svg>导出视频</button></footer><progress hidden max="1" id="meter"></progress>
+<div id="pad"><div id="guide" hidden></div></div>
+<div hidden id="tools"><div id="hint"></div><label>缩放<input id="zoom" type="range" min="25" max="220"></label><label>挂区宽度<input id="span" type="range" min="40" max="200"></label><button id="center">复位</button><button class="primary" id="done">完成</button></div>
+<dialog><input type="file" id="asset" hidden><button id="close" aria-label="关闭">×</button><h2></h2><article></article><div id="error"></div></dialog>
+<script>
+const $=q=>document.querySelector(q),pi=Math.PI,screenCtx=$('#scene').getContext('2d'),f=$('#flakes').getContext('2d')
+let c=screenCtx,W,H,S,T,seed,gifts=[],preview=false,snowing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function r(){return (seed=seed*16807%2147483647)/2147483647}
+function dot(x,y,a,col,ratio=1){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,a*ratio,0,0,2*pi);c.fill()}
+function glow(x,y,a,col){let g=c.createRadialGradient(x,y,0,x,y,a);g.addColorStop(0,col);g.addColorStop(1,'transparent');dot(x,y,a,g)}
+function line(x,y,X,Y,w,col){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
+function star(x,y,R,n,col){c.beginPath();for(let i=0;i<2*n;i++){let a=i*pi/n,l=i%2?R*(n==4?.21:.47):R;c.lineTo(x+l*Math.sin(a),y-l*Math.cos(a))}c.closePath();c.fillStyle=col;c.fill()}
+const fresh=()=>({x:0,y:0,z:1,width:1})
+let layers={},mode='layers',poses={layers:fresh(),whole:fresh()},editing=false,drag=null,loading=0
+let baseScale,baseTop,center,Xscale,activeRect
+const skyLayer=$('#skyLayer').getContext('2d'),pineLayer=$('#pineLayer').getContext('2d')
+function bounds(el,cover){
+ const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight
+ const s=(cover?Math.max:Math.min)(W/w,H/h)
+ return [(W-w*s)/2,(H-h*s)/2,w*s,h*s]
+}
+function place(){
+ const a=poses[mode],whole=mode==='whole'&&layers.whole
+ activeRect=whole?bounds(whole.el,false):[0,0,W,H]
+ const [x,y,w,h]=activeRect
+ let scale=whole?Math.min(w/510,h/660):baseScale
+ if(!whole&&layers.tree){
+  const el=layers.tree.el
+  scale=Math.min(scale,W*.94*el.naturalHeight/(600*el.naturalWidth))
+ }
+ S=scale*a.z
+ center=x+w*(.5+a.x)
+ T=(whole?y+h*.5:baseTop+300*baseScale)+a.y*h-300*S
+ Xscale=S*a.width
+ const guide=$('#guide')
+ Object.assign(guide.style,{left:center+'px',top:T+315*S+'px',width:380*Xscale+'px',height:430*S+'px'})
+ paintScene();layout()
+}
+function paintScene(){
+ const full=mode==='whole',bg=layers[full?'whole':'bg']?.el
+ c.fillStyle='#0c2038';c.fillRect(0,0,W,H)
+ if(bg){
+  c.drawImage(bg,...bounds(bg,true))
+  if(full){
+   c.fillStyle='#07152cd9';c.fillRect(0,0,W,H)
+   c.drawImage(bg,...activeRect)
+  }
+ }else c.drawImage(skyLayer.canvas,0,0,W,H)
+ if(full)return
+ const pine=layers.tree?.el||pineLayer.canvas
+ const w=layers.tree?600*pine.naturalWidth/pine.naturalHeight:540
+ c.drawImage(pine,center-w*S/2,T-(layers.tree?0:30*S),w*S,(layers.tree?600:650)*S)
+}
+function persistScene(){
+ if(!db){report('场景仅本次有效，浏览器存储尚不可用');return}
+ const tx=db.transaction('tree','readwrite')
+ tx.objectStore('tree').put({mode,poses,files:Object.fromEntries(Object.entries(layers).map(([k,v])=>[k,v.file]))},'scene')
+ tx.onabort=()=>report('空间不足，场景仅本次有效')
+}
+function dispose(item){
+ if(!item)return
+ if(item.el.pause)item.el.pause()
+ URL.revokeObjectURL(item.url)
+}
+function decodeLayer(file,key){
+ return new Promise((resolve,reject)=>{
+  const movie=key==='bg'&&file.type.startsWith('video/')
+  const el=document.createElement(movie?'video':'img'),url=URL.createObjectURL(file)
+  const item={file,el,url}
+  const fail=()=>{dispose(item);reject(new Error('无法读取素材，请换用 PNG、JPG、WebP 或 MP4 背景。'))}
+  el.onerror=fail
+  if(movie){
+   el.loop=el.muted=el.defaultMuted=el.playsInline=el.autoplay=true
+   el.onloadeddata=()=>{el.onloadeddata=null;el.play().catch(()=>{});resolve(item)}
+  }else el.onload=()=>el.naturalWidth&&el.naturalHeight?resolve(item):fail()
+  el.src=url
+ })
+}
+async function setLayer(key,file){
+ const id=++loading
+ try{
+  const item=await decodeLayer(file,key)
+  if(id!==loading||job){dispose(item);return}
+  dispose(layers[key]);layers[key]=item
+  mode=key==='whole'?'whole':'layers'
+  if(key!=='bg')poses[mode]=fresh()
+  if(dlg.open)dlg.close()
+  adjust(true)
+ }catch(e){report(e.message)}
+}
+async function restoreScene(data){
+ if(!data||loading||job)return
+ const id=++loading
+ const loaded=await Promise.allSettled(Object.entries(data.files).map(async([key,file])=>[key,await decodeLayer(file,key)]))
+ for(const entry of loaded){
+  if(entry.status!=='fulfilled')continue
+  const [key,item]=entry.value
+  if(id!==loading||job)dispose(item);else layers[key]=item
+ }
+ if(id!==loading||job)return
+ poses=data.poses;mode=data.mode==='whole'&&layers.whole?'whole':'layers';place()
+ if(loaded.some(v=>v.status==='rejected'))report('部分场景素材无法恢复，请重新上传')
+}
+function adjust(on){
+ const bg=layers.bg?.el
+ if(bg?.pause){if(mode==='whole')bg.pause();else bg.play().catch(()=>{})}
+ editing=on;drag=null
+ document.body.classList.toggle('adjusting',on)
+ $('#tools').hidden=$('#guide').hidden=!on
+ $('main').inert=on
+ if(on){
+  $('#hint').textContent=mode==='whole'?'拖动画面对齐卡片区域':'拖动圣诞树和卡片'
+  $('#zoom').value=poses[mode].z*100
+  $('#span').value=poses[mode].width*100
+  place()
+ }else persistScene()
+}
+function sceneMenu(){
+ ++loading
+ show('自定义场景','<div id="choices"></div><button id="arrange" class="primary">调整位置和大小</button><button id="resetScene">恢复默认树和背景</button>')
+ for(const [key,label,detail] of [['tree','更换圣诞树','建议使用透明 PNG 或 WebP'],['bg','更换背景','图片或静音循环视频'],['whole','上传完整场景','图片已包含树和背景']]){
+  const btn=document.createElement('button')
+  btn.className='choice';btn.innerHTML='<strong>'+label+'</strong><span>'+detail+'</span>'
+  btn.onclick=()=>{
+   const input=$('#asset')
+   input.value='';input.accept=key==='bg'?'image/*,video/*':'image/*'
+   input.onchange=()=>{if(input.files[0])setLayer(key,input.files[0])};input.click()
+  }
+  btn.ondrop=e=>{e.preventDefault();e.stopPropagation();unmark();const files=e.dataTransfer.files;if(files.length===1)setLayer(key,files[0]);else report('请一次拖入一个素材')}
+  btn.title='点击选择或将文件拖到这里';$('#choices').append(btn)
+ }
+ if(layers.whole){
+  const swap=document.createElement('button');swap.textContent=mode==='whole'?'切回分层场景':'切回完整场景'
+  swap.onclick=()=>{mode=mode==='whole'?'layers':'whole';dlg.close();adjust(true)}
+  $('#choices').append(swap)
+ }
+ $('#arrange').onclick=()=>{++loading;dlg.close();adjust(true)}
+ $('#resetScene').onclick=()=>{
+  ++loading;Object.values(layers).forEach(dispose);layers={};mode='layers';poses={layers:fresh(),whole:fresh()}
+  dlg.close();place();persistScene()
+ }
+}
+$('#custom').onclick=sceneMenu
+$('#zoom').oninput=e=>{poses[mode].z=e.target.value/100;place()}
+$('#span').oninput=e=>{poses[mode].width=e.target.value/100;place()}
+$('#center').onclick=()=>{poses[mode]=fresh();adjust(true)}
+$('#done').onclick=()=>adjust(false)
+const pad=$('#pad')
+pad.onpointerdown=e=>{
+ if(!editing)return
+ pad.setPointerCapture(e.pointerId)
+ drag={x:e.clientX,y:e.clientY,pose:{...poses[mode]}}
+}
+pad.onpointermove=e=>{
+ if(!drag)return
+ const a=poses[mode]
+ a.x=Math.max(-.49,Math.min(.49,drag.pose.x+(e.clientX-drag.x)/activeRect[2]))
+ a.y=Math.max(-.49,Math.min(.49,drag.pose.y+(e.clientY-drag.y)/activeRect[3]))
+ place()
+}
+pad.onlostpointercapture=()=>drag=null
+
+function draw(){
+W=innerWidth;H=innerHeight;seed=2412;let d=Math.min(devicePixelRatio,2)
+for(let k of [screenCtx,f,skyLayer]){k.canvas.width=W*d;k.canvas.height=H*d;k.scale(d,d)}
+T=H*(W<=760?.235:.215);S=Math.min((H*.87-T)/600,W/510);T+=(H*.87-T-S*600)*.48
+baseScale=S;baseTop=T;c=skyLayer
+let sky=c.createLinearGradient(0,0,0,H);['#07152c','#143457','#598299','#d3dedf'].forEach((v,i)=>sky.addColorStop(i/3,v));c.fillStyle=sky;c.fillRect(0,0,W,H)
+glow(W/2,H*.55,H*.55,'#84bcbd88')
+for(let i=0;i<W*.33;i++){let x=r()*W,y=r()*H*.76;dot(x,y,r()*1.2,'#fffde699');if(i%17==0){glow(x,y,14,'#ffe5aa66');star(x,y,3+r()*5,4,'#ffedbb')}}
+for(let j=0;j<4;j++){
+let base=H*(.74+j*.052),col=['#54728a','#395772','#243f5c','#122c46'][j]
+for(let x=-25;x<W+40;x+=3+r()*10){let y=base+Math.sin(x*.009+j)*22,h=(.05+r()*.18)*(1+j*.22)*H*(.35+Math.abs(x/W-.5)*1.8)
+c.fillStyle=col;c.fillRect(x,y-2,14,H)
+for(let i=1;i<=14;i++){let a=i*h/14;c.beginPath();c.moveTo(x,y-h+a*.55-6);c.lineTo(x-a*(.13+r()*.1),y-h+a);c.lineTo(x+a*(.13+r()*.1),y-h+a);c.fill()}}
+}
+for(let j=0;j<3;j++){c.fillStyle=['#aec8da','#dbe9f1','#f1f6fa'][j];c.beginPath();c.moveTo(0,H);for(let x=0;x<=W+3;x+=3)c.lineTo(x,H*(.84+.045*j+.04*Math.cos(x/W*5+j*2)));c.lineTo(W,H);c.fill()}
+c=pineLayer;c.canvas.width=1080;c.canvas.height=1300;c.scale(2,2)
+c.save();c.translate(270,30);c.lineCap='round'
+dot(0,574,195,'#41628a36',.118);dot(0,568,106,'#29486855',.14)
+line(0,440,0,563,36,'#563f35')
+for(let i=10;i>=0;i--){
+let y=28+i*42,w=32+i*18
+for(let j=0;j<43;j++){
+let u=(j%2?-1:1)*(1-Math.floor(j/2)/22),X=w*u*(.9+r()*.18),Y=y+57+r()*23+(1-Math.abs(u))*21
+let color=['#082c31','#093738','#0b4542','#10554b','#176052'][Math.floor(r()*5)]
+line(0,y-24,X,Y,16,color)
+for(let k=0;k<34;k++){
+let t=k/34,x=X*t,a=y-24+(Y-y+24)*t,l=9+r()*24
+let dx=(u*19+(r()-.5)*32),dy=l-Math.abs(u)*13
+line(x,a,x+dx,a+dy,4+r()*6,color)
+line(x,a,x+dx,a+dy,1.3,['#438573','#26705b','#102f38'][Math.floor(r()*3)])
+if(k>23&&j%4==0&&r()<.68)line(x,a-4,x+dx*.85,a+dy*.55-5,2+r()*4,'#d3eff0ab')
+}
+}}
+for(let i=0;i<6;i++){
+let w=45+i*27,y=100+i*75
+function pos(t){return [w*t,y+25*(1-t*t)+14*t*(i%2?1:-1)]}
+for(let j=0;j<60;j++)line(...pos(j/30-1),...pos((j+1)/30-1),1.6,'#dba155')
+let n=5+3*i;for(let j=0;j<=n;j++){let [x,a]=pos(j*2/n-1);glow(x,a,23,'#ff9917bb');glow(x,a,10,'#ffb527');dot(x,a,3.7,'#fff8c7')}
+}
+for(let i=0;i<78;i++){let y=70+r()*445,x=(r()-.5)*y*.81;glow(x,y,13,'#ffbd4799');dot(x,y,1+r()*1.7,'#fff6b7')}
+glow(0,18,93,'#ffba37aa');glow(0,18,50,'#ffcf5b');star(0,18,40,5,'#ffb937');star(0,18,34,5,'#fff4af');star(0,18,19,5,'#fffde6');c.restore();c=screenCtx;place()
+}
+function animate(t){if(mode==="layers"&&layers.bg?.el.videoWidth&&layers.bg.el.readyState>=2)paintScene();dance(t);f.clearRect(0,0,W,H);if(snowing)for(let i=1;i<W/5+60;i++){f.fillStyle='rgba(255,255,255,'+(.28+i%7*.09)+')';f.beginPath();f.arc((i*419.72)%W+Math.sin(t*.0006+i)*16,(i*173.71+t*(.009+i%5*.008))%H,i%11===0?3.2:.5+i%5*.36,0,7);f.fill()}recordFrame(t);requestAnimationFrame(animate)}
+function positions(n){
+let rows=[[],[1],[1,1],[1,2],[1,1,2],[1,2,2],[1,2,3],[1,1,2,3],[1,2,2,3],[1,2,3,3],[1,2,3,4],[1,2,2,3,3],[1,2,2,3,4],[1,2,3,3,4],[1,2,3,4,4],[1,2,3,4,5]][n]
+return rows.flatMap((m,j)=>Array.from({length:m},(_,k)=>[(k-(m-1)/2)*(n>10?76:94),n==1?315:315+(j-(rows.length-1)/2)*Math.min(155,356/(rows.length-1))]))
+}
+const mounted=new Map()
+function resumeTree(){
+ const bg=layers.bg?.el;if(mode==="layers"&&bg?.paused)bg.play().catch(()=>{})
+ for(const v of document.querySelectorAll('main video'))if(v.paused&&!v.error)v.play().catch(()=>{})
+}
+document.addEventListener('click',resumeTree)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeTree()})
+function layout(){
+ const n=gifts.length
+ $('small').textContent=n
+ for(const [g,b] of mounted)if(!gifts.includes(g)){
+  b.remove()
+  if(b.objectURL)URL.revokeObjectURL(b.objectURL)
+  mounted.delete(g)
+ }
+ positions(n).forEach(([x,y],i)=>{
+  const g=gifts[i]
+  let b=mounted.get(g)
+  if(!b){
+   b=document.createElement('button')
+   b.className='box'
+   mounted.set(g,b)
+   $('main').append(b)
+   if(g.file){
+    const video=g.file.type.startsWith('video/')
+    const el=document.createElement(video?'video':'img')
+    if(video){
+     el.defaultMuted=el.muted=el.playsInline=el.loop=el.autoplay=true
+     el.controls=false
+    }else el.alt=''
+    el.onerror=()=>{b.textContent='更换素材'}
+    b.append(el)
+    el.src=b.objectURL=URL.createObjectURL(g.file)
+    if(video)el.play().catch(()=>{})
+   }else b.textContent=g.name||g.note||'圣诞快乐'
+  }
+  b.title=g.name||'礼物 '+(i+1)
+  b.setAttribute('aria-label',b.title)
+  const size=(n===1?190:n===2?130:n>10?58:73)*Math.min(1,n<=2?1:Xscale/S)
+  const el=b.firstElementChild
+  function fit(){
+   const ratio=el?(el.videoWidth||el.naturalWidth)/(el.videoHeight||el.naturalHeight):1
+   if(ratio>0&&isFinite(ratio)){
+    b.style.width=S*size*Math.min(1,ratio)+'px'
+    b.style.height=S*size*Math.min(1,1/ratio)+'px'
+   }
+  }
+  Object.assign(b.style,{left:center+x*Xscale+'px',top:T+y*S+'px',width:S*size+'px',height:S*size+'px'})
+  if(el){el.onload=el.onloadedmetadata=fit;fit()}
+  b.onclick=()=>openGift(i)
+ })
+}
+let db,url,dlg=$('dialog'),body=$('article')
+function clean(){if(url)URL.revokeObjectURL(url);url=null;body.replaceChildren()}
+dlg.onclose=clean;$('#close').onclick=()=>dlg.close()
+function show(title,html){clean();$('h2').textContent=title;body.innerHTML=html;$('#error').textContent='';if(!dlg.open)dlg.showModal()}
+function media(file,parent,play){
+if(url)URL.revokeObjectURL(url)
+let el=document.createElement(file.type.startsWith('video')?'video':'img')
+el.onerror=()=>{$('#error').textContent='当前浏览器无法显示该文件，请换一份素材。'}
+if(el.tagName=='VIDEO'){el.controls=play;el.playsInline=true;el.defaultMuted=el.muted=el.loop=el.autoplay=true;el.preload='metadata'}
+el.src=url=URL.createObjectURL(file);parent.append(el)
+}
+function openGift(i){let g=gifts[i];show(g.name||'圣诞快乐！','<div id="view"></div><p></p>'+(preview?'':'<button class="primary">编辑礼物</button>'));if(g.file)media(g.file,$('#view'),true);$('article p').textContent=g.note||(!g.file?'祝你圣诞快乐，万事如意！':'');if(!preview)$('article button').onclick=()=>edit(i)}
+function save(next,after){
+const done=()=>{gifts=next;layout();after()}
+if(!db){done();return}
+let tx=db.transaction('tree','readwrite');tx.objectStore('tree').put(next,1);tx.oncomplete=done;tx.onabort=()=>{report('浏览器存储空间不足，请换用更小的文件。');if($('#submit'))$('#submit').disabled=false}
+}
+function edit(i){
+let old=gifts[i],file=old?.file,files=[]
+if(!old&&i>=15){list();return}
+show(old?'编辑礼物':'添加礼物','<input hidden type="file" id="file" accept="image/*,video/*"><button id="upload"></button><button id="remove">移除素材</button><input id="name" placeholder="礼物名称（选填）" maxlength="30"><textarea rows="2" maxlength="240" placeholder="写一句圣诞祝福…"></textarea><button class="primary" id="submit">'+(old?'保存修改':'挂到树上')+'</button><aside>'+(db?'视频会静音循环播放 · 仅保存在当前浏览器':'暂时无法本地保存，刷新后会清空')+'</aside>')
+$('#file').multiple=!old
+$('#file').receive=input=>{
+ const items=[...input].filter(isVisual)
+ if(!items.length||items.length!==input.length)return report('请选择图片或视频')
+ if(old&&items.length>1)return report('编辑时只能替换一份素材')
+ if(!old&&items.length>15-gifts.length)return report('还可添加 '+(15-gifts.length)+' 份，请减少选择数量')
+ files=items;file=items[0];$('#error').textContent='';render()
+}
+$('#name').value=old?.name||'';$('textarea').value=old?.note||''
+function render(){
+let u=$('#upload');u.innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="m4 19 5-5 3 3 5-6 5 6"/></svg>上传图片或视频'
+if(!old)u.append('（可多选或拖入）')
+if(file){u.replaceChildren();media(file,u,false);u.append(files.length>1?'已选 '+files.length+' 份 · 点击重选':'点击更换')}
+$('#name').hidden=$('textarea').hidden=files.length>1
+$('#submit').textContent=old?'保存修改':files.length>1?'挂上全部 '+files.length+' 份礼物':'挂到树上'
+$('#remove').style.display=file?'flex':'none'
+}
+render();$('#remove').onclick=()=>{file=null;files=[];$('#file').value='';$('#error').textContent='';render()}
+$('#upload').onclick=()=>$('#file').click();$('#file').onchange=e=>{if(e.target.files.length)e.target.receive(e.target.files);e.target.value=''}
+$('#submit').onclick=()=>{if(!file&&!$('#name').value.trim()&&!$('textarea').value.trim()){$('#error').textContent='请上传图片、视频或写下祝福';return}let next=gifts.slice();if(files.length>1)next.push(...files.map(giftFromFile));else next[i]={name:$('#name').value.trim(),note:$('textarea').value.trim(),file};$('#submit').disabled=true;save(next,()=>dlg.close())}
+}
+function list(){
+show('我的礼物 · '+gifts.length+' / 15','<div id="rows"></div>'+(gifts.length<15?'<button class="primary" id="more">添加礼物</button>':'<aside>树上已挂满 15 份礼物</aside>'))
+if(!gifts.length)$('#rows').innerHTML='<p>树上还没有礼物</p>'
+gifts.forEach((g,i)=>{let row=document.createElement('div');row.className='row';row.innerHTML='<button></button><button>编辑</button><button>删除</button>';let [a,b,d]=row.children;a.append(g.name||'礼物 '+(i+1));a.onclick=()=>openGift(i);b.onclick=()=>edit(i);d.onclick=()=>{if(d.textContent=='确认删除')save(gifts.filter((_,j)=>i!=j),list);else d.textContent='确认删除'};$('#rows').append(row)})
+if($('#more'))$('#more').onclick=()=>edit(gifts.length)
+}
+$('#list').onclick=list;$('#add').onclick=()=>edit(gifts.length)
+let timer,track,ctx,analyser,bins,source,trackURL,avg=0,pulse=0,phase=0,last=0
+function report(message){
+ if(dlg.open){$('#error').textContent=message;return}
+ clearTimeout(timer);$('#toast').textContent=message;$('#toast').hidden=false
+ timer=setTimeout(()=>$('#toast').hidden=true,3200)
+}
+function quiet(on){
+ preview=on;document.body.classList.toggle('quiet',on)
+ $('main').inert=on
+ if(on)$('#toast').hidden=true
+}
+$('#preview').title='隐藏界面，轻点画面恢复'
+$('#preview').onclick=()=>quiet(true)
+document.addEventListener('click',e=>{if(job){e.stopPropagation();finish(job,"已取消导出");return}if(preview){quiet(false);e.stopPropagation();resumeTree()}},true)
+document.addEventListener('keydown',e=>{if(preview&&['Escape','Enter',' '].includes(e.key)){e.preventDefault();if(job)finish(job,"已取消导出");else quiet(false)}})
+const isVisual=file=>/^(image|video)\//.test(file.type)
+const giftFromFile=file=>({file,name:file.name.replace(/\.[^.]+$/,'').slice(0,30),note:''})
+function unmark(){document.body.classList.remove('drag');dlg.classList.remove('drag')}
+window.addEventListener('dragover',e=>{
+ e.preventDefault()
+ if(e.dataTransfer.types.includes('Files')){
+  e.dataTransfer.dropEffect='copy'
+  if(!preview)(dlg.open?dlg:document.body).classList.add('drag')
+ }
+})
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)unmark()})
+window.addEventListener('dragend',unmark)
+window.addEventListener('drop',e=>{
+ e.preventDefault();unmark();if(job||editing)return;if(dlg.open&&document.getElementById("choices"))return report("请拖到对应的场景选项上");quiet(false)
+ const all=Array.from(e.dataTransfer.files),items=all.filter(isVisual),songs=all.filter(f=>f.type.startsWith('audio/'))
+ if(songs.length>1)return report('每次请选择一首音乐')
+ if(!all.length||items.length+songs.length!==all.length)return report('仅支持图片、视频和音频文件')
+ if(songs.length)loadSong(songs[0])
+ if(!items.length)return
+ if(dlg.open&&$('#file'))return $('#file').receive(items)
+ if(items.length+gifts.length>15)return report('还可添加 '+(15-gifts.length)+' 份，请减少文件数量')
+ if(dlg.open)dlg.close()
+ save(gifts.concat(items.map(giftFromFile)),()=>report('已挂上 '+items.length+' 份礼物'+(db?'':'，仅本次可见')))
+})
+function syncMusic(){
+ const playing=track&&!track.paused
+ $('#music').classList.toggle('playing',!!playing)
+ $('#music span').textContent=!track?'上传音乐':playing?'暂停音乐':'播放音乐'
+ $('#switch').hidden=!track
+}
+function playSong(){
+ const current=track
+ ctx.resume().catch(()=>report('请点击播放音乐'))
+ current.play().catch(()=>{if(current===track){syncMusic();report('播放失败，请点击播放或更换音频')}})
+}
+function loadSong(file){
+ try{
+  if(!ctx){
+   ctx=new (window.AudioContext||window.webkitAudioContext)()
+   analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.58
+   bins=new Uint8Array(analyser.frequencyBinCount);analyser.connect(ctx.destination)
+  }
+  if(track){track.pause();source.disconnect();URL.revokeObjectURL(trackURL)}
+  track=new Audio();track.loop=true;track.onplay=track.onpause=syncMusic
+  source=ctx.createMediaElementSource(track);source.connect(analyser)
+  track.src=trackURL=URL.createObjectURL(file)
+  $('#music').title=file.name;avg=pulse=0;syncMusic();playSong()
+ }catch{report('无法播放音乐，请尝试其他浏览器或音频文件')}
+}
+$('#sound').onchange=e=>{if(e.target.files.length)loadSong(e.target.files[0]);e.target.value=''}
+$('#switch').onclick=()=>$('#sound').click()
+$('#music').onclick=()=>{if(!track)$('#sound').click();else if(track.paused)playSong();else track.pause()}
+let job=null,downloadURL,elastic=0,speed=0,beatAt=-500,previous=0
+function codec(){
+ if(!window.MediaRecorder||!document.createElement('canvas').captureStream)return ''
+ return ['video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))
+}
+function frame(j){
+ const p=j.p
+ p.setTransform(j.out.width/W,0,0,j.out.height/H,0,0)
+ p.drawImage(c.canvas,0,0,W,H)
+ p.drawImage(f.canvas,0,0,W,H)
+ for(const b of mounted.values()){
+  const w=parseFloat(b.style.width),h=parseFloat(b.style.height),el=b.firstElementChild
+  p.save()
+  p.translate(parseFloat(b.style.left),parseFloat(b.style.top)-h/2)
+  p.rotate((b.turn||0)*Math.PI/180)
+  p.scale(b.sx||1,b.sy||1)
+  if(el){
+   if(el.tagName==='VIDEO'&&el.readyState<2){p.restore();continue}
+   p.drawImage(el,-w/2,0,w,h)
+  }else{
+   p.font='14px system-ui';p.textAlign='center';p.textBaseline='middle';p.fillStyle='white'
+   const lines=['']
+   for(const char of b.textContent){
+    if(p.measureText(lines.at(-1)+char).width>w)lines.push('')
+    lines[lines.length-1]+=char
+   }
+   p.beginPath();p.rect(-w/2,0,w,h);p.clip()
+   lines.forEach((line,i)=>p.fillText(line,0,h/2+17*(i-(lines.length-1)/2),w))
+  }
+  p.restore()
+ }
+}
+function finish(j,reason){
+ if(job!==j||j.closing)return
+ j.closing=true;j.reason=reason
+ clearTimeout(j.timeout)
+ if(j.rec&&j.rec.state!=='inactive')j.rec.stop()
+ else complete(j)
+}
+function complete(j){
+ if(job!==j)return
+ job=null
+ clearTimeout(j.timeout)
+ if(j.dest)analyser.disconnect(j.dest)
+ if(j.stream)j.stream.getTracks().forEach(t=>t.stop())
+ if(track){
+  track.pause();track.currentTime=j.time
+  if(!j.paused)playSong()
+ }
+ quiet(false);$('#meter').hidden=true
+ draw()
+ if(j.reason||!j.parts.length){report(j.reason||'导出失败，请用桌面版 Chrome 重试');return}
+ const type=j.parts[0].type||j.rec.mimeType||j.mime
+ const blob=new Blob(j.parts,{type})
+ if(downloadURL)URL.revokeObjectURL(downloadURL)
+ downloadURL=URL.createObjectURL(blob)
+ const ext=type.includes('mp4')?'mp4':'webm'
+ show('视频已生成','<video id="result" controls playsinline></video><aside>'+j.out.width+' × '+j.out.height+' · '+ext.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB</aside><a class="primary" id="download">保存视频</a>')
+ $('#result').src=downloadURL
+ $('#download').href=downloadURL;$('#download').download='Snowgift-'+Date.now()+'.'+ext
+}
+function recordFrame(t){
+ const j=job
+ if(!j||j.closing||!j.started)return
+ if(t-j.last<31)return
+ j.last=t
+ try{frame(j)}catch{finish(j,'有素材无法绘制，请更换后重试');return}
+ const elapsed=(performance.now()-j.started)/1000
+ $('#meter').value=elapsed/j.seconds
+ if(elapsed>=j.seconds)finish(j)
+}
+async function capture(seconds,mime){
+ const j=job={seconds,mime,time:track?.currentTime||0,paused:track?.paused,parts:[],last:-100}
+ dlg.close();quiet(true)
+ $('#meter').value=0;$('#meter').hidden=false
+ try{
+  const out=j.out=document.createElement('canvas')
+  const scale=Math.min(1920/Math.max(W,H),1080/Math.min(W,H))
+  out.width=Math.max(2,Math.round(W*scale/2)*2)
+  out.height=Math.max(2,Math.round(H*scale/2)*2)
+  j.p=out.getContext('2d',{alpha:false})
+  const stream=j.stream=out.captureStream(30)
+  if(track){
+   track.pause();track.currentTime=0
+   j.dest=ctx.createMediaStreamDestination()
+   analyser.connect(j.dest)
+   stream.addTrack(j.dest.stream.getAudioTracks()[0])
+   await ctx.resume()
+   if(job!==j)return
+  }
+  const rec=j.rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000})
+  rec.ondataavailable=e=>{if(e.data.size)j.parts.push(e.data)}
+  rec.onerror=()=>finish(j,'编码失败，请换用桌面版 Chrome 或缩短时长')
+  rec.onstop=()=>complete(j)
+  resumeTree()
+  if(track)await track.play()
+  if(job!==j)return
+  avg=pulse=elastic=speed=previous=0;beatAt=-500
+  rec.start(1000);j.started=performance.now();frame(j)
+  j.timeout=setTimeout(()=>finish(j),seconds*1000)
+ }catch{finish(j,'无法启动导出，请检查音乐或使用桌面版 Chrome 重试')}
+}
+$('#export').onclick=()=>{
+ const mime=codec()
+ if(!mime)return report('当前浏览器不支持视频导出，请用桌面版 Chrome 打开')
+ if(track&&(!Number.isFinite(track.duration)||track.error))return report('音乐尚未就绪，请等加载完成或更换文件')
+ const duration=track?+track.duration.toFixed(3):15
+ show('导出视频','<label>时长（秒）<input id="seconds" type="number" min="0.1" step="any" value="'+duration+'"></label><aside>'+(track?'音乐从头播放，超出歌曲时长将循环。':'未上传音乐，将导出无声视频。')+'</aside><p>按当前画面比例实时录制，仅保留树、背景和卡片。请保持页面在前台，轻点画面可取消。</p><button class="primary" id="go">开始导出 · '+(mime.includes('mp4')?'MP4':'WebM')+'</button>')
+ $('#go').onclick=()=>{
+  const seconds=$('#seconds').valueAsNumber
+  if(!Number.isFinite(seconds)||seconds<.1||seconds>3600)return report('请填写 0.1 至 3600 秒')
+  for(const b of mounted.values()){
+   const el=b.firstElementChild
+   if(el&&(el.tagName==='VIDEO'?el.readyState<2:!el.naturalWidth))return report('素材尚未加载完成，请稍后再试')
+  }
+  capture(seconds,mime)
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(job&&document.hidden)finish(job,'页面进入后台，已取消导出')})
+
+function dance(t){
+ const dt=Math.min(.05,(t-last)/1000);last=t
+ let level=0
+ pulse*=Math.exp(-dt*6)
+ if(track&&!track.paused){
+  analyser.getByteFrequencyData(bins)
+  const end=Math.max(3,Math.round(190*analyser.fftSize/ctx.sampleRate))
+  for(let k=1;k<=end;k++)level+=bins[k]/(255*end)
+  avg+=(level-avg)*(1-Math.exp(-dt*3))
+  pulse=Math.min(1,Math.max(pulse,(level-avg)*5))
+ }
+ if(track&&!track.paused&&t-beatAt>165&&level>.08&&(level-avg>.055||level-previous>.04)){
+  speed+=Math.min(4.2,1.2+9*Math.max(level-avg,level-previous))
+  beatAt=t
+ }
+ previous=level
+ const step=dt/4
+ for(let k=0;k<4;k++){
+  speed+=(-510*elastic-10*speed)*step
+  elastic+=speed*step
+ }
+ phase+=dt*(1.85+level*3.8+pulse*4)
+ let i=0
+ for(const b of mounted.values()){
+  const angle=Math.sin(phase+i*.79)*(2.3+level*3.2+pulse*3.5)
+  const bounce=Math.max(-.105,Math.min(.125,elastic*(.88+.12*Math.cos(i*2.4))))
+  b.turn=angle;b.sx=1+bounce;b.sy=1/(1+bounce)
+  b.style.rotate=angle.toFixed(3)+'deg'
+  b.style.scale=b.sx+' '+b.sy;i++
+ }
+}
+$('#snow').setAttribute('aria-pressed',snowing);$('#snow').onclick=()=>$('#snow').setAttribute('aria-pressed',snowing=!snowing)
+window.onresize=()=>{if(!job)draw()};draw();animate(0)
+try{let req=indexedDB.open('snowgift',1);req.onupgradeneeded=()=>req.result.createObjectStore('tree');req.onsuccess=()=>{let read=req.result.transaction('tree').objectStore('tree').get(1);read.onsuccess=()=>{db=req.result;const sceneRead=db.transaction('tree').objectStore('tree').get('scene');sceneRead.onsuccess=()=>restoreScene(sceneRead.result);if(!gifts.length)gifts=read.result||[];layout()}}}catch{}
+</script></html>
